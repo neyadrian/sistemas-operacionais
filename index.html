@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hub de Estudos: Sistemas Operacionais</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Placeholder Comments Required by Instruction -->
+    <!-- Chosen Palette: Slate (Neutrals) + Indigo (Primary Action) + Emerald (Success/Fast) + Rose (Alert/Slow) -->
+    <!-- Application Structure Plan: A two-view dashboard ("Memória" and "Dispositivos") with a persistent sidebar navigation. This structure was chosen to separate the two massive topics clearly, preventing cognitive overload. Users can explore one domain completely before switching to the other. Within each view, information is chunked into logical cards, interactive accordions, and CSS-based diagrams to promote active learning rather than passive reading. -->
+    <!-- Visualization & Content Choices: 
+        1. Memory Hierarchy -> Goal: Compare access times -> Viz: Horizontal Logarithmic Bar Chart (Chart.js) -> Interaction: Hover tooltips -> Justification: Log scale is mandatory to show 1ns vs 5,000,000ns on the same visual.
+        2. Fragmentation -> Goal: Explain Internal vs External -> Viz: CSS Grid block diagrams -> Interaction: Hover to see wasted space -> Justification: Visualizing "holes" in memory is best done with physical box representations (HTML/CSS).
+        3. Paging Algorithms -> Goal: Organize definitions -> Viz: Interactive Accordion -> Interaction: Click to expand -> Justification: Keeps the UI clean while allowing drill-down into specific algorithms.
+        4. I/O Architecture -> Goal: Show layers -> Viz: CSS Stack diagram -> Interaction: Hover to highlight layer purpose -> Justification: Represents the top-down nature of the OS abstraction. 
+        Confirming NO SVG/Mermaid. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        
+        /* Chart Container Styling as specified */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .layer-box:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .transition-all-fast { transition: all 0.2s ease-in-out; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased h-screen flex overflow-hidden">
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-slate-900 text-white flex flex-col hidden md:flex shrink-0 z-20 shadow-xl">
+        <div class="p-6">
+            <h1 class="text-2xl font-bold tracking-tight text-indigo-400">SO<span class="text-white">Master</span></h1>
+            <p class="text-slate-400 text-sm mt-1">Guia de Estudos Interativo</p>
+        </div>
+        <nav class="flex-1 px-4 space-y-2 mt-4">
+            <button onclick="app.switchView('memoria')" id="btn-memoria" class="w-full text-left px-4 py-3 rounded-lg bg-indigo-600 text-white font-medium transition-all-fast flex items-center gap-3">
+                <span class="text-xl">🧠</span> Gerência de Memória
+            </button>
+            <button onclick="app.switchView('dispositivos')" id="btn-dispositivos" class="w-full text-left px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 font-medium transition-all-fast flex items-center gap-3">
+                <span class="text-xl">🔌</span> Gerência de Dispositivos
+            </button>
+        </nav>
+    </aside>
+
+    <!-- Mobile Header -->
+    <header class="md:hidden fixed top-0 w-full bg-slate-900 text-white z-30 p-4 flex justify-between items-center shadow-md">
+        <h1 class="text-xl font-bold text-indigo-400">SO<span class="text-white">Master</span></h1>
+        <select onchange="app.switchView(this.value)" class="bg-slate-800 text-white text-sm rounded p-2 border-none outline-none">
+            <option value="memoria">🧠 Memória</option>
+            <option value="dispositivos">🔌 Dispositivos</option>
+        </select>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto pt-16 md:pt-0 bg-slate-50 relative h-full scroll-smooth" id="main-scroll">
+        <div class="p-6 md:p-10 max-w-6xl mx-auto pb-24">
+
+            <!-- ================= VIEW: MEMÓRIA ================= -->
+            <div id="view-memoria" class="space-y-10 animate-fade-in">
+                
+                <section>
+                    <h2 class="text-3xl font-bold text-slate-800 border-b-2 border-indigo-200 pb-2 inline-block">1. Gerenciamento de Memória</h2>
+                    <p class="mt-4 text-slate-600 leading-relaxed text-lg bg-white p-6 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-indigo-500">
+                        <strong>Objetivo da seção:</strong> Explorar como o Sistema Operacional cria a ilusão (Abstração) de uma memória vasta e rápida. Aqui você interagirá com o dilema da Hierarquia de Memória, entenderá os problemas de Fragmentação visualmente e explorará a solução definitiva: a <strong>Paginação e Memória Virtual</strong>. Navegue pelos cards e gráficos para fixar a diferença entre os algoritmos de substituição usados no Page Fault.
+                    </p>
+                </section>
+
+                <!-- Hierarquia de Memória Chart -->
+                <section class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="text-xl font-semibold mb-4 text-slate-800 flex items-center gap-2">
+                        <span>⏱️</span> O Dilema da Hierarquia de Memória
+                    </h3>
+                    <p class="text-sm text-slate-500 mb-6">Velocidade (ns) vs Capacidade. Nota: O gráfico usa escala logarítmica devido à enorme diferença de velocidade do disco.</p>
+                    
+                    <div class="chart-container">
+                        <canvas id="memoryChart"></canvas>
+                    </div>
+
+                    <div class="mt-6 bg-indigo-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-indigo-900 mb-2">A Solução (Abstração): Espaço de Endereçamento</h4>
+                        <p class="text-sm text-indigo-800">O SO mapeia endereços virtuais para físicos. Cada processo "acha" que tem a RAM inteira para ele, garantindo <strong>isolamento</strong> (um processo não derruba o outro).</p>
+                    </div>
+                </section>
+
+                <!-- Técnicas e Fragmentação -->
+                <section>
+                    <h3 class="text-xl font-semibold mb-6 text-slate-800">Evolução e Fragmentação</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        
+                        <!-- Partições Fixas -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col">
+                            <h4 class="font-bold text-slate-700 mb-2 text-lg">Partições Fixas</h4>
+                            <p class="text-sm text-slate-600 mb-4 flex-1">A RAM é dividida no boot em pedaços fixos. Gera <strong>Fragmentação Interna</strong>.</p>
+                            
+                            <!-- Visualização CSS -->
+                            <div class="bg-slate-100 p-3 rounded flex flex-col gap-2">
+                                <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Exemplo: Partição de 16MB</div>
+                                <div class="flex h-12 w-full rounded overflow-hidden shadow-inner">
+                                    <div class="bg-indigo-500 flex items-center justify-center text-white text-xs font-bold" style="width: 75%;">Processo (12MB)</div>
+                                    <div class="bg-rose-400 flex items-center justify-center text-white text-xs font-bold striped-bg" style="width: 25%;">Desperdício (4MB)</div>
+                                </div>
+                                <div class="text-xs text-rose-600 text-center font-medium mt-1">↑ Fragmentação Interna (espaço perdido dentro)</div>
+                            </div>
+                        </div>
+
+                        <!-- Partições Variáveis -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col">
+                            <h4 class="font-bold text-slate-700 mb-2 text-lg">Partições Variáveis (Dinâmicas)</h4>
+                            <p class="text-sm text-slate-600 mb-4">Memória alocada sob demanda do tamanho exato. Gera <strong>Fragmentação Externa</strong>.</p>
+                            
+                            <!-- Visualização CSS -->
+                            <div class="bg-slate-100 p-3 rounded flex flex-col gap-2 mb-2">
+                                <div class="flex h-12 w-full rounded overflow-hidden shadow-inner gap-1 bg-slate-200">
+                                    <div class="bg-emerald-500 w-1/4"></div>
+                                    <div class="bg-white w-1/12 border border-dashed border-rose-400"></div>
+                                    <div class="bg-emerald-500 w-1/3"></div>
+                                    <div class="bg-white w-1/6 border border-dashed border-rose-400 flex items-center justify-center text-[10px] text-rose-500 font-bold">Buracos</div>
+                                    <div class="bg-emerald-500 flex-1"></div>
+                                </div>
+                            </div>
+                            <div class="text-xs text-slate-600">
+                                <strong>Algoritmos de busca:</strong> 
+                                <span class="bg-slate-200 px-1 rounded">First Fit</span> (1º que couber, mais rápido), 
+                                <span class="bg-slate-200 px-1 rounded">Best Fit</span> (menor resto, gera micro buracos).
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Paginação e Page Fault -->
+                <section class="bg-slate-900 text-white p-6 md:p-8 rounded-2xl shadow-lg relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-8 opacity-10 text-9xl">📚</div>
+                    <div class="relative z-10">
+                        <h3 class="text-2xl font-bold mb-3 text-indigo-300">A Revolução: Paginação & Memória Virtual</h3>
+                        <p class="text-slate-300 mb-6 max-w-3xl">Resolve a fragmentação externa dividindo a memória em blocos fixos de mesmo tamanho. A memória física não precisa mais ser contígua.</p>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                            <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
+                                <h4 class="font-bold text-emerald-400 mb-2 border-b border-slate-700 pb-2">Conceitos Chave</h4>
+                                <ul class="space-y-3 text-sm text-slate-300 mt-4">
+                                    <li><span class="font-bold text-white">Páginas (Pages):</span> Blocos da Memória Virtual.</li>
+                                    <li><span class="font-bold text-white">Molduras (Frames):</span> Blocos da Memória Física (RAM).</li>
+                                    <li><span class="font-bold text-white">Tabela de Páginas:</span> Mapeia Páginas para Frames.</li>
+                                </ul>
+                            </div>
+                            
+                            <div class="bg-rose-900/30 p-5 rounded-xl border border-rose-800">
+                                <h4 class="font-bold text-rose-400 mb-2 border-b border-rose-800 pb-2">🚨 Page Fault (Falta de Página)</h4>
+                                <p class="text-sm text-slate-300 mt-2 mb-3">Ocorre quando o programa acessa uma página (Bit Valid = 0) que está no Disco (Swap) e não na RAM.</p>
+                                <ol class="list-decimal list-inside text-xs text-rose-200 space-y-1">
+                                    <li>Hardware avisa o Kernel.</li>
+                                    <li>SO escolhe um frame livre na RAM (ou remove um - <em>Swap out</em>).</li>
+                                    <li>Busca a página nova do disco (<em>Swap in</em>).</li>
+                                    <li>Atualiza tabela e retoma.</li>
+                                </ol>
+                            </div>
+                        </div>
+
+                        <!-- Accordion de Algoritmos -->
+                        <div class="mt-4">
+                            <h4 class="font-bold text-indigo-300 mb-4">Algoritmos de Substituição de Páginas (Quem remover da RAM?)</h4>
+                            <div class="space-y-2" id="algo-accordion">
+                                <!-- Gerado via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Linux Management -->
+                <section class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-emerald-500">
+                    <h3 class="text-xl font-bold text-slate-800 mb-2 flex items-center gap-2"><span>🐧</span> Gerenciamento no Linux (Kernel)</h3>
+                    <p class="text-sm text-slate-600 mb-4">A memória do Kernel <strong>não pode ser paginada</strong> (precisa ser rápida). Como ele gerencia?</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-emerald-50 p-4 rounded text-sm">
+                            <strong class="text-emerald-800 block mb-1">Buddy System</strong>
+                            Aloca páginas físicas em potências de 2 (1, 2, 4, 8...). Quando libera, junta com o "parceiro" (buddy) vizinho se ambos estiverem livres. Evita fragmentação externa.
+                        </div>
+                        <div class="bg-emerald-50 p-4 rounded text-sm">
+                            <strong class="text-emerald-800 block mb-1">Slab Allocator</strong>
+                            Usa o Buddy para pegar páginas e, dentro delas, cria caches super rápidos de objetos de tamanho fixo (ex: descritores de processo).
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- ================= VIEW: DISPOSITIVOS ================= -->
+            <div id="view-dispositivos" class="space-y-10 hidden animate-fade-in">
+                
+                <section>
+                    <h2 class="text-3xl font-bold text-slate-800 border-b-2 border-emerald-200 pb-2 inline-block">2. Gerenciamento de Dispositivos (E/S)</h2>
+                    <p class="mt-4 text-slate-600 leading-relaxed text-lg bg-white p-6 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-emerald-500">
+                        <strong>Objetivo da seção:</strong> Entender o enorme desafio do SO ao lidar com hardwares de velocidades e naturezas completamente diferentes (mouses vs SSDs). Esta seção mapeia interativamente a arquitetura em camadas criada para solucionar esse problema (Abstração + Drivers) e detalha o fluxo das operações Síncronas vs Assíncronas, culminando no uso do DMA e Buffering.
+                    </p>
+                </section>
+
+                <!-- Evolução da E/S -->
+                <section>
+                    <h3 class="text-xl font-semibold mb-4 text-slate-800">Evolução da Comunicação E/S</h3>
+                    <div class="flex flex-col md:flex-row gap-4">
+                        <div class="flex-1 bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all-fast">
+                            <div class="text-3xl mb-2">🐌</div>
+                            <h4 class="font-bold text-slate-700">1. Polling (Programada)</h4>
+                            <p class="text-sm text-slate-500 mt-2">A CPU fica num loop infinito perguntando "Já terminou?". Desperdício massivo de processamento.</p>
+                        </div>
+                        <div class="flex-1 bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all-fast">
+                            <div class="text-3xl mb-2">🔔</div>
+                            <h4 class="font-bold text-slate-700">2. Interrupção</h4>
+                            <p class="text-sm text-slate-500 mt-2">A CPU manda fazer e vai processar outra coisa. O hardware avisa via interrupção quando termina. Bom para itens lentos.</p>
+                        </div>
+                        <div class="flex-1 bg-emerald-50 p-5 rounded-xl border border-emerald-200 shadow-sm shadow-emerald-100 hover:shadow-md transition-all-fast transform hover:-translate-y-1">
+                            <div class="text-3xl mb-2">🚀</div>
+                            <h4 class="font-bold text-emerald-800">3. DMA (Direct Memory Access)</h4>
+                            <p class="text-sm text-emerald-700 mt-2">O suprassumo! O controlador transfere grandes blocos direto para a RAM. A CPU só é avisada no fim. (Usado em SSD, GPUs).</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Arquitetura em Camadas CSS Diagram -->
+                <section class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                    <div class="flex flex-col md:flex-row gap-8 items-center">
+                        <div class="flex-1 w-full">
+                            <h3 class="text-xl font-semibold mb-2 text-slate-800">A Arquitetura em Camadas (Tanenbaum)</h3>
+                            <p class="text-sm text-slate-600 mb-6">Passe o mouse (ou toque) nas camadas para entender a função de cada nível de abstração, isolando a complexidade do hardware.</p>
+                            
+                            <!-- Diagrama Interativo CSS -->
+                            <div class="flex flex-col gap-1 text-center font-medium max-w-sm mx-auto cursor-default">
+                                <div class="layer-box bg-slate-100 border-2 border-slate-300 p-3 rounded transition-all-fast relative group z-50">
+                                    1. Camada de Usuário
+                                    <div class="absolute hidden group-hover:block bg-slate-800 text-white text-xs p-2 rounded -right-2 top-0 translate-x-full w-48 text-left shadow-lg">Processos rodando, usam syscalls como read() e write().</div>
+                                </div>
+                                <div class="text-slate-400 text-xs">↕️ Syscalls</div>
+                                <div class="layer-box bg-indigo-100 border-2 border-indigo-300 text-indigo-900 p-3 rounded transition-all-fast relative group z-40">
+                                    2. Camada de E/S do SO
+                                    <div class="absolute hidden group-hover:block bg-indigo-900 text-white text-xs p-2 rounded -right-2 top-0 translate-x-full w-48 text-left shadow-lg">Faz o trabalho genérico: gerencia buffers, cache e spooling.</div>
+                                </div>
+                                <div class="text-slate-400 text-xs">↕️ Comandos Genéricos</div>
+                                <div class="layer-box bg-emerald-100 border-2 border-emerald-300 text-emerald-900 p-3 rounded transition-all-fast relative group z-30">
+                                    3. Device Drivers
+                                    <div class="absolute hidden group-hover:block bg-emerald-900 text-white text-xs p-2 rounded -right-2 top-0 translate-x-full w-48 text-left shadow-lg">Código do fabricante no Kernel. Traduz um "leia" para "mova agulha setor 42".</div>
+                                </div>
+                                <div class="text-slate-400 text-xs">↕️ Comandos Específicos</div>
+                                <div class="layer-box bg-orange-100 border-2 border-orange-300 text-orange-900 p-3 rounded transition-all-fast relative group z-20">
+                                    4. Controladores (Hardware)
+                                    <div class="absolute hidden group-hover:block bg-orange-900 text-white text-xs p-2 rounded -right-2 top-0 translate-x-full w-48 text-left shadow-lg">Placa/Chip na placa-mãe. Registradores de dados e controle.</div>
+                                </div>
+                                <div class="text-slate-400 text-xs">↕️ Sinais Elétricos</div>
+                                <div class="layer-box bg-slate-800 border-2 border-slate-900 text-white p-3 rounded transition-all-fast relative group z-10">
+                                    5. Dispositivo Físico
+                                    <div class="absolute hidden group-hover:block bg-black text-white text-xs p-2 rounded -right-2 top-0 translate-x-full w-48 text-left shadow-lg">Mouse, SSD, Teclado físico.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tipos de Drivers Card -->
+                        <div class="flex-1 w-full bg-slate-50 p-5 rounded-lg border border-slate-200">
+                            <h4 class="font-bold text-slate-800 mb-4 border-b pb-2">Tipos de Drivers no Linux</h4>
+                            <ul class="space-y-4">
+                                <li class="flex gap-3 items-start">
+                                    <span class="text-xl">🧱</span>
+                                    <div>
+                                        <strong class="text-sm block text-slate-700">Bloco (Block)</strong>
+                                        <span class="text-xs text-slate-500">Tamanho fixo, acesso aleatório (ex: SSD, /dev/sda).</span>
+                                    </div>
+                                </li>
+                                <li class="flex gap-3 items-start">
+                                    <span class="text-xl">🔤</span>
+                                    <div>
+                                        <strong class="text-sm block text-slate-700">Caractere (Character)</strong>
+                                        <span class="text-xs text-slate-500">Byte por vez, sequencial (ex: Teclado, /dev/ttyS0).</span>
+                                    </div>
+                                </li>
+                                <li class="flex gap-3 items-start">
+                                    <span class="text-xl">🌐</span>
+                                    <div>
+                                        <strong class="text-sm block text-slate-700">Rede (Network)</strong>
+                                        <span class="text-xs text-slate-500">Pacotes, usa soquetes em vez de arquivos.</span>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Sync vs Async -->
+                <section>
+                    <h3 class="text-xl font-semibold mb-4 text-slate-800">Fluxo de Operação: Síncrona vs Assíncrona</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white border-t-4 border-rose-500 p-5 rounded shadow-sm">
+                            <h4 class="font-bold text-rose-700 mb-2">🛑 Síncrona (Bloqueante)</h4>
+                            <p class="text-sm text-slate-600 mb-4 h-10">O processo pede o dado e fica <strong>parado</strong> esperando.</p>
+                            <div class="text-xs space-y-2 bg-slate-50 p-3 rounded border border-slate-100">
+                                <div class="flex justify-between items-center"><span class="bg-rose-100 text-rose-800 px-2 py-1 rounded">Passo 1</span> Processo pede read() e bloqueia.</div>
+                                <div class="flex justify-between items-center"><span class="bg-rose-100 text-rose-800 px-2 py-1 rounded">Passo 2</span> SO vai buscar no hardware.</div>
+                                <div class="flex justify-between items-center"><span class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded">Passo 3</span> Dado volta, processo acorda e continua.</div>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-4 font-medium">Ideal para: Scripts simples, operações rápidas.</p>
+                        </div>
+                        <div class="bg-white border-t-4 border-emerald-500 p-5 rounded shadow-sm">
+                            <h4 class="font-bold text-emerald-700 mb-2">⚡ Assíncrona (Não-Bloqueante)</h4>
+                            <p class="text-sm text-slate-600 mb-4 h-10">O processo pede, recebe um "ok", <strong>continua rodando</strong> e é avisado no final.</p>
+                            <div class="text-xs space-y-2 bg-slate-50 p-3 rounded border border-slate-100">
+                                <div class="flex justify-between items-center"><span class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded">Passo 1</span> Processo pede aio_read() e não bloqueia.</div>
+                                <div class="flex justify-between items-center"><span class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded">Passo 2</span> Processo faz outras tarefas livremente.</div>
+                                <div class="flex justify-between items-center"><span class="bg-indigo-100 text-indigo-800 px-2 py-1 rounded">Passo 3</span> SO avisa via Callback quando o dado chega.</div>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-4 font-medium">Ideal para: Servidores Web, BD, Interfaces Gráficas.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Buffering -->
+                <section class="bg-indigo-50 p-6 rounded-xl border border-indigo-100">
+                    <h3 class="text-lg font-bold text-indigo-900 mb-2 flex items-center gap-2"><span>📦</span> Buffering (Área Temporária na RAM)</h3>
+                    <p class="text-sm text-indigo-800 mb-4">Resolve o problema de velocidades diferentes entre CPU e Dispositivos acumulando dados.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white p-4 rounded text-sm shadow-sm">
+                            <strong class="text-slate-700 block mb-1">Buffering Simples</strong>
+                            Acumula bytes para evitar acesso excessivo (ex: Buffer do Teclado). Envia só quando enche.
+                        </div>
+                        <div class="bg-white p-4 rounded text-sm shadow-sm border-l-2 border-indigo-500">
+                            <strong class="text-slate-700 block mb-1">Double Buffering</strong>
+                            Usa dois buffers alternados. CPU escreve no Buffer A enquanto Hardware esvazia o Buffer B. Permite <strong>paralelismo excelente</strong> (ex: Streaming de vídeo).
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Application Logic -->
+    <script>
+        const app = {
+            currentView: 'memoria',
+            chartInstance: null,
+
+            // Data for Algorithms Accordion
+            algorithms: [
+                { name: "Ótimo (OPT)", desc: "Remove a página que demorará mais a ser usada. Melhor na teoria, mas impossível de implementar (não prevê o futuro)." },
+                { name: "FIFO (Fila)", desc: "Remove a mais antiga. Simples, mas sofre da Anomalia de Belady (dar mais RAM pode piorar os Page Faults)." },
+                { name: "LRU (Least Recently Used)", desc: "Remove a que não é usada há mais tempo. Excelente, mas difícil de implementar (exige timestamps pesados em hardware)." },
+                { name: "NRU (Not Recently Used)", desc: "Divide as páginas em 4 classes usando os bits 'Referenciada' e 'Modificada'. Remove aleatoriamente da classe mais baixa." },
+                { name: "Clock (Segunda Chance)", desc: "Aproximação prática do LRU. Um ponteiro roda as páginas em círculo; se foi referenciada, zera o bit e dá 2ª chance. Se já é zero, remove." }
+            ],
+
+            init() {
+                this.renderAlgorithms();
+                this.switchView('memoria'); // Initialize first view
+            },
+
+            switchView(viewId) {
+                // Update State
+                this.currentView = viewId;
+
+                // Hide all views
+                document.getElementById('view-memoria').classList.add('hidden');
+                document.getElementById('view-dispositivos').classList.add('hidden');
+                
+                // Show selected view
+                document.getElementById(`view-${viewId}`).classList.remove('hidden');
+
+                // Update Sidebar Styles (Desktop)
+                const btns = ['memoria', 'dispositivos'];
+                btns.forEach(btn => {
+                    const el = document.getElementById(`btn-${btn}`);
+                    if (btn === viewId) {
+                        el.className = "w-full text-left px-4 py-3 rounded-lg bg-indigo-600 text-white font-medium transition-all-fast flex items-center gap-3 shadow";
+                    } else {
+                        el.className = "w-full text-left px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white font-medium transition-all-fast flex items-center gap-3";
+                    }
+                });
+
+                // Scroll to top
+                document.getElementById('main-scroll').scrollTo(0,0);
+
+                // Render charts if needed
+                if (viewId === 'memoria' && !this.chartInstance) {
+                    // Small timeout to ensure container is visible for Chart.js to grab dimensions
+                    setTimeout(() => this.renderMemoryChart(), 50); 
+                }
+            },
+
+            renderAlgorithms() {
+                const container = document.getElementById('algo-accordion');
+                let html = '';
+                this.algorithms.forEach((algo, index) => {
+                    html += `
+                        <div class="border border-slate-700 rounded bg-slate-800/50 overflow-hidden">
+                            <button onclick="app.toggleAccordion(${index})" class="w-full text-left px-4 py-3 font-semibold text-indigo-200 hover:bg-slate-700/50 flex justify-between items-center transition-colors">
+                                ${algo.name}
+                                <span id="icon-acc-${index}" class="text-xl">+</span>
+                            </button>
+                            <div id="content-acc-${index}" class="hidden px-4 pb-4 pt-1 text-sm text-slate-300 border-t border-slate-700">
+                                ${algo.desc}
+                            </div>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            },
+
+            toggleAccordion(index) {
+                const content = document.getElementById(`content-acc-${index}`);
+                const icon = document.getElementById(`icon-acc-${index}`);
+                
+                if (content.classList.contains('hidden')) {
+                    // Close all others
+                    this.algorithms.forEach((_, i) => {
+                        document.getElementById(`content-acc-${i}`).classList.add('hidden');
+                        document.getElementById(`icon-acc-${i}`).innerText = '+';
+                    });
+                    // Open clicked
+                    content.classList.remove('hidden');
+                    icon.innerText = '-';
+                } else {
+                    // Close clicked
+                    content.classList.add('hidden');
+                    icon.innerText = '+';
+                }
+            },
+
+            renderMemoryChart() {
+                const ctx = document.getElementById('memoryChart').getContext('2d');
+                
+                // Data mapping based on the report
+                const labels = ['Registradores (1KB)', 'Cache L1/L3 (32MB)', 'RAM Principal (64GB)', 'Disco / Swap (>1TB)'];
+                // Raw values in nanoseconds roughly
+                const accessTimesNs = [1, 5, 100, 5000000]; 
+
+                this.chartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Tempo de Acesso (Nanosegundos - Escala Logarítmica)',
+                            data: accessTimesNs,
+                            backgroundColor: [
+                                'rgba(16, 185, 129, 0.8)',  // Emerald (Fastest)
+                                'rgba(99, 102, 241, 0.8)',  // Indigo
+                                'rgba(245, 158, 11, 0.8)',  // Amber
+                                'rgba(225, 29, 72, 0.8)'    // Rose (Slowest)
+                            ],
+                            borderColor: [
+                                'rgb(16, 185, 129)',
+                                'rgb(99, 102, 241)',
+                                'rgb(245, 158, 11)',
+                                'rgb(225, 29, 72)'
+                            ],
+                            borderWidth: 1,
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y', // Horizontal bar chart
+                        responsive: true,
+                        maintainAspectRatio: false, // Important to fit custom container height
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let val = context.raw;
+                                        if (val >= 1000000) return (val/1000000) + ' ms (Milissegundos)';
+                                        return val + ' ns (Nanosegundos)';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                type: 'logarithmic', // Crucial to show 1 and 5,000,000 on the same scale
+                                title: {
+                                    display: true,
+                                    text: 'Tempo (ns) - Log10',
+                                    color: '#64748b'
+                                },
+                                ticks: {
+                                    callback: function(value, index, values) {
+                                        if (value === 1 || value === 10 || value === 100 || value === 1000 || value === 100000 || value === 10000000) {
+                                            return value;
+                                        }
+                                        return null;
+                                    }
+                                }
+                            },
+                            y: {
+                                ticks: {
+                                    font: { family: "'Inter', sans-serif" }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        };
+
+        // Initialize App on DOM Content Loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            app.init();
+        });
+    </script>
+</body>
+</html>
